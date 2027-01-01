@@ -62,7 +62,7 @@ function applySavedState(button, productId) {
 function makeSaveButton(product) {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = "absolute top-3 right-3 grid h-8 w-8 place-items-center bg-white/90 text-primary hover:bg-white transition-colors";
+  button.className = "absolute top-3 right-3 grid h-8 w-8 place-items-center rounded-full bg-white/90 text-primary hover:bg-white transition-colors";
   button.setAttribute("aria-label", `Save ${product.name}`);
   button.append(makeTag("span", "material-symbols-outlined text-[17px]", "favorite"));
   applySavedState(button, product.id);
@@ -81,7 +81,7 @@ function makeSaveButton(product) {
 
 function makeHomeCard(product) {
   const article = document.createElement("article");
-  article.className = "firestore-product-card flex flex-col bg-surface-container-low group";
+  article.className = "firestore-product-card flex flex-col bg-surface-container-low rounded-2xl overflow-hidden group";
   article.dataset.designer = designerKey(product.designer);
   article.dataset.productId = product.id;
 
@@ -95,14 +95,14 @@ function makeHomeCard(product) {
   imageFrame.append(image);
 
   if (product.lotNumber) {
-    const lot = makeTag("span", "absolute top-4 left-4 bg-primary text-on-primary px-space-xs py-0.5 font-label-sm text-[9px] uppercase tracking-widest", `Lot ${product.lotNumber}`);
+    const lot = makeTag("span", "absolute top-3 left-3 bg-primary text-on-primary px-2.5 py-0.5 rounded-full text-[11px] font-semibold", `Ref ${product.lotNumber}`);
     imageFrame.append(lot);
   }
 
   const content = document.createElement("div");
   content.className = "p-space-md flex flex-col flex-grow";
-  content.append(makeTag("span", "font-label-sm text-label-sm uppercase tracking-[0.18em] text-secondary", product.designer));
-  content.append(makeTag("h3", "font-headline-sm text-headline-sm text-on-surface font-normal leading-tight group-hover:text-secondary transition-colors", product.name));
+  content.append(makeTag("span", "text-body-sm text-on-surface-variant", product.designer));
+  content.append(makeTag("h3", "font-bold text-[18px] leading-snug text-on-surface group-hover:text-secondary transition-colors mt-0.5", product.name));
 
   if (product.description) {
     const description = makeTag("p", "font-body-sm text-body-sm text-on-surface-variant mt-1 line-clamp-2", product.description);
@@ -111,7 +111,7 @@ function makeHomeCard(product) {
 
   const priceRow = document.createElement("div");
   priceRow.className = "flex items-baseline justify-between mt-space-sm";
-  priceRow.append(makeTag("span", "font-headline-sm text-headline-sm text-on-surface font-semibold", formatPrice(product.price, product.currency)));
+  priceRow.append(makeTag("span", "font-bold text-[17px] text-on-surface", formatPrice(product.price, product.currency)));
   if (Number.isFinite(Number(product.compareAtPrice)) && Number(product.compareAtPrice) > Number(product.price)) {
     priceRow.append(makeTag("span", "font-body-sm text-body-sm text-on-surface-variant line-through", formatPrice(product.compareAtPrice, product.currency)));
   }
@@ -120,15 +120,15 @@ function makeHomeCard(product) {
   const actions = document.createElement("div");
   actions.className = "grid grid-cols-2 gap-2 mt-space-sm";
   const details = document.createElement("a");
-  details.className = "bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md uppercase tracking-wider py-2.5 transition-colors text-center";
+  details.className = "bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md py-2.5 rounded-full transition-colors text-center";
   details.href = `description.html?id=${encodeURIComponent(product.id)}`;
-  details.textContent = "Inspect Spec";
+  details.textContent = "View details";
   const acquire = document.createElement("a");
-  acquire.className = "bg-primary text-on-primary hover:bg-on-surface-variant font-label-md text-label-md uppercase tracking-wider py-2.5 transition-colors text-center flex items-center justify-center";
+  acquire.className = "bg-primary text-on-primary hover:bg-on-surface-variant font-label-md text-label-md py-2.5 rounded-full transition-colors text-center flex items-center justify-center";
   acquire.href = whatsappUrl(product);
   acquire.target = "_blank";
   acquire.rel = "noopener noreferrer";
-  acquire.textContent = "Acquire via WhatsApp";
+  acquire.textContent = "Order on WhatsApp";
   actions.append(details, acquire);
   content.append(actions);
   article.append(imageFrame, content);
@@ -142,7 +142,7 @@ function makeCatalogCard(product) {
   article.dataset.productId = product.id;
 
   const imageFrame = document.createElement("div");
-  imageFrame.className = "relative w-full aspect-[4/5] bg-surface-container-highest overflow-hidden";
+  imageFrame.className = "relative w-full aspect-[4/5] bg-surface-container-highest overflow-hidden rounded-2xl";
   const image = document.createElement("img");
   image.className = "h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]";
   image.src = product.imageUrl;
@@ -152,7 +152,7 @@ function makeCatalogCard(product) {
 
   if (product.lotNumber) {
     imageFrame.append(
-      makeTag("span", "absolute top-3 left-3 bg-primary text-on-primary px-2 py-1 font-label-sm text-[9px] uppercase tracking-widest", `Lot ${product.lotNumber}`)
+      makeTag("span", "absolute top-3 left-3 bg-primary text-on-primary px-2.5 py-0.5 rounded-full text-[11px] font-semibold", `Ref ${product.lotNumber}`)
     );
   }
   imageFrame.append(makeSaveButton(product));
@@ -161,8 +161,8 @@ function makeCatalogCard(product) {
   content.className = "flex flex-1 flex-col gap-1 pt-3";
 
   const metaRow = document.createElement("div");
-  metaRow.className = "flex items-baseline justify-between gap-2 font-label-sm text-label-sm uppercase tracking-[0.14em] text-on-surface-variant";
-  metaRow.append(makeTag("span", "truncate", product.designer || "Kingslay Archive"));
+  metaRow.className = "flex items-baseline justify-between gap-2 text-body-sm text-on-surface-variant";
+  metaRow.append(makeTag("span", "truncate", product.designer || "Kingslay"));
   const priceWrap = document.createElement("span");
   priceWrap.className = "flex shrink-0 items-baseline gap-1.5";
   priceWrap.append(makeTag("span", "font-body-sm text-body-sm font-semibold text-on-surface", formatPrice(product.price, product.currency)));
@@ -173,7 +173,7 @@ function makeCatalogCard(product) {
   content.append(metaRow);
 
   content.append(
-    makeTag("h2", "font-body-md text-body-md sm:text-body-lg font-bold uppercase leading-tight tracking-tight text-on-surface transition-colors group-hover:text-secondary", product.name)
+    makeTag("h2", "text-body-md sm:text-body-lg font-bold leading-snug text-on-surface transition-colors group-hover:text-secondary", product.name)
   );
 
   if (product.description) {
@@ -181,22 +181,22 @@ function makeCatalogCard(product) {
   }
 
   const actions = document.createElement("div");
-  actions.className = "mt-auto flex items-center justify-between gap-2 border-t border-outline-variant/50 pt-3";
+  actions.className = "mt-auto flex items-center justify-between gap-2 pt-3";
 
   const details = document.createElement("a");
-  details.className = "inline-flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-[0.16em] text-on-surface transition-colors hover:text-secondary";
+  details.className = "inline-flex items-center gap-1 font-label-md text-label-md text-on-surface transition-colors hover:text-secondary";
   details.href = `description.html?id=${encodeURIComponent(product.id)}`;
   details.append("Shop now");
   details.append(makeTag("span", "material-symbols-outlined text-[16px]", "arrow_forward"));
 
   const acquire = document.createElement("a");
-  acquire.className = "inline-flex items-center gap-1 font-label-sm text-label-sm uppercase tracking-[0.16em] text-on-surface-variant transition-colors hover:text-secondary";
+  acquire.className = "inline-flex items-center gap-1 font-label-md text-label-md text-on-surface-variant transition-colors hover:text-secondary";
   acquire.href = whatsappUrl(product);
   acquire.target = "_blank";
   acquire.rel = "noopener noreferrer";
-  acquire.setAttribute("aria-label", "Acquire via WhatsApp");
+  acquire.setAttribute("aria-label", "Order on WhatsApp");
   acquire.append(makeTag("span", "material-symbols-outlined text-[16px]", "chat"));
-  acquire.append(makeTag("span", "hidden sm:inline", "Acquire"));
+  acquire.append(makeTag("span", "hidden sm:inline", "Buy"));
 
   actions.append(details, acquire);
   content.append(actions);
@@ -268,10 +268,10 @@ function updateCounters(products, visibleCount) {
   const lots = products.length;
   const shown = Number.isFinite(visibleCount) ? visibleCount : lots;
   setText("salon-lot-count", `${lots} Lot${lots === 1 ? "" : "s"}`);
-  setText("ledger-piece-count", `${shown} PIECE${shown === 1 ? "" : "S"}`);
+  setText("ledger-piece-count", `${shown} piece${shown === 1 ? "" : "s"}`);
 
   const houses = new Set(products.map((product) => designerKey(product.designer))).size;
-  setText("salon-house-count", `${houses} Atelier${houses === 1 ? "" : "s"}`);
+  setText("salon-house-count", `${houses} Brand${houses === 1 ? "" : "s"}`);
 
   // the reduction figure is only claimed when a listing actually has one
   const bestReduction = products.reduce((best, product) => Math.max(best, discountOf(product)), -1);
@@ -311,9 +311,9 @@ export function renderProducts(products) {
     setEmptyState(
       catalogMount,
       products.length === 0
-        ? "No lots are published in the archive yet."
+        ? "No clothes listed yet. Check back soon."
         : visible.length === 0
-          ? "No pieces match your search or filter."
+          ? "No clothes match your search or filter."
           : null
     );
   }
@@ -321,7 +321,7 @@ export function renderProducts(products) {
   if (homeMount) {
     homeMount.querySelectorAll(".firestore-product-card").forEach((card) => card.remove());
     sorted.slice(0, 6).forEach((product) => homeMount.append(makeHomeCard(product)));
-    setEmptyState(homeMount, sorted.length === 0 ? "No lots are published in the archive yet." : null);
+    setEmptyState(homeMount, sorted.length === 0 ? "No clothes listed yet. Check back soon." : null);
   }
 
   syncDesignerFilters(products);
@@ -361,7 +361,7 @@ function syncDesignerFilters(products) {
   dynamicDesigners.forEach((label, key) => {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = "designer-btn firestore-designer-filter border border-outline-variant/70 bg-transparent text-on-surface font-label-md text-label-md uppercase tracking-[0.14em] px-space-md py-2 whitespace-nowrap transition-colors hover:bg-surface-container";
+    button.className = "designer-btn firestore-designer-filter rounded-full border border-outline-variant/70 bg-transparent text-on-surface font-label-md text-label-md px-4 py-2 whitespace-nowrap transition-colors hover:bg-surface-container";
     button.dataset.designer = key;
     button.textContent = label;
     filterBar.append(button);
@@ -400,10 +400,10 @@ if (catalogMount || homeMount) {
     console.error("Could not load live catalog listings:", error);
     const notice = document.createElement("p");
     notice.className = "font-body-sm text-body-sm text-error";
-    notice.textContent = "Live catalog updates are temporarily unavailable. Showing the archive listings.";
+    notice.textContent = "Live updates are temporarily unavailable. Showing the saved clothes.";
     (catalogMount || homeMount)?.before(notice);
     document.querySelectorAll(".catalog-empty-state").forEach((element) => {
-      element.textContent = "The live archive could not be loaded right now.";
+      element.textContent = "The shop could not be loaded right now.";
     });
   });
 }
