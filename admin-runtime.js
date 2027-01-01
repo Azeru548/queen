@@ -44,6 +44,7 @@ const currentImage = document.getElementById("current-image");
 
 const maximumImageSize = 10 * 1024 * 1024;
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
+const maximumImageSide = 1800;
 let previewUrl;
 let listings = [];
 let editingId = null;
@@ -135,7 +136,7 @@ watchProducts(
     console.error("Could not load listings for the dashboard:", error);
     if (listingsEmpty) {
       listingsEmpty.hidden = false;
-      listingsEmpty.textContent = "The archive could not be loaded right now.";
+      listingsEmpty.textContent = "The shop could not be loaded right now.";
     }
   }
 );
@@ -150,7 +151,7 @@ function renderListings() {
   }
   if (listingsEmpty) {
     listingsEmpty.hidden = listings.length > 0;
-    if (listings.length === 0) listingsEmpty.textContent = "No listings are published in the archive yet. Add one below.";
+    if (listings.length === 0) listingsEmpty.textContent = "No products are published yet. Add one below.";
   }
 
   listings.forEach((product) => listingsList.append(makeListingRow(product)));
@@ -171,7 +172,7 @@ function makeListingRow(product) {
   details.className = "min-w-0 flex-1";
   details.append(makeText("p", "truncate font-medium", product.name));
   details.append(makeText("p", "text-xs uppercase tracking-[.14em] text-[#755a1f]", product.designer));
-  const meta = [product.category, product.era, product.lotNumber ? `Lot ${product.lotNumber}` : ""]
+  const meta = [product.category, product.era, product.lotNumber ? `Ref ${product.lotNumber}` : ""]
     .filter(Boolean)
     .join(" · ");
   if (meta) details.append(makeText("p", "mt-1 text-xs text-[#4b463f]", meta));
@@ -358,7 +359,7 @@ form?.addEventListener("submit", async (event) => {
     let imagePublicId = existing?.imagePublicId;
 
     if (image) {
-      setStatus("Uploading image to Cloudinary…");
+      setStatus("Uploading image…");
       const uploadedImage = await uploadImage(image);
       imageUrl = uploadedImage.secure_url;
       imagePublicId = uploadedImage.public_id;
@@ -368,7 +369,7 @@ form?.addEventListener("submit", async (event) => {
       throw new Error("This listing has no image on record. Choose a product image to continue.");
     }
 
-    setStatus(target ? "Saving changes to the live archive…" : "Saving listing to the live archive…");
+    setStatus(target ? "Saving changes…" : "Saving the product…");
     const listing = {
       name,
       designer,
@@ -401,7 +402,16 @@ form?.addEventListener("submit", async (event) => {
       setStatus(permissionMessage(), true);
       return;
     }
-    const furthest = target ? "The changes were not saved." : "The listing was not published.";
+    const furthest = target ? "The changes were not saved." : "The product was not published.";
+    const networkError = error instanceof TypeError || /failed to fetch|network|load failed/i.test(error?.message || "");
+    if (networkError && error?.step === "upload") {
+      setStatus(`${furthest} The image upload stopped. Check your internet connection, then try again. (${error.message})`, true);
+      return;
+    }
+    if (networkError) {
+      setStatus(`${furthest} The connection dropped while saving. Check your internet connection, then try again. (${error.message})`, true);
+      return;
+    }
     setStatus(error.message ? `${furthest} ${error.message}` : `${furthest} Check Cloudinary and Firestore configuration, then try again.`, true);
   } finally {
     setBusy(false);
@@ -413,19 +423,68 @@ function needsCloudinaryConfig() {
     !cloudinaryUploadPreset || cloudinaryUploadPreset.startsWith("YOUR_");
 }
 
+/* Phone photos are often 5–10 MB. A large file can fail on a slow or unstable
+   connection, so shrink it in the browser before the upload starts. */
+async function prepareImage(file) {
+  if (file.type === "image/jpeg" && file.size <= 1.2 * 1024 * 1024) return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const loaded = await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("The image could not be read."));
+      img.src = url;
+    });
+    const scale = Math.min(1, maximumImageSide / Math.max(loaded.naturalWidth, loaded.naturalHeight));
+    const width = Math.round(loaded.naturalWidth * scale);
+    const height = Math.round(loaded.naturalHeight * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const context = canvas.getContext("2d");
+    context.fillStyle = "#ffffff";
+    context.fillRect(0, 0, width, height);
+    context.drawImage(loaded, 0, 0, width, height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.86));
+    if (!blob || blob.size >= file.size) return file;
+    const name = file.name.replace(/\.[^.]+$/, "") || "product";
+    return new File([blob], `${name}.jpg`, { type: "image/jpeg" });
+  } catch (error) {
+    console.warn("Could not resize the image; uploading the original file instead:", error);
+    return file;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 async function uploadImage(file) {
   const endpoint = `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudinaryCloudName)}/image/upload`;
-  const payload = new FormData();
-  payload.append("file", file);
-  payload.append("upload_preset", cloudinaryUploadPreset);
-  payload.append("folder", "kingslay/products");
+  const upload = await prepareImage(file);
+  let lastError;
 
-  const response = await fetch(endpoint, { method: "POST", body: payload });
-  const result = await response.json();
-  if (!response.ok || !result.secure_url || !result.public_id) {
-    throw new Error(result.error?.message || `Cloudinary upload failed (${response.status}).`);
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const payload = new FormData();
+    payload.append("file", upload, upload.name || "product.jpg");
+    payload.append("upload_preset", cloudinaryUploadPreset);
+    payload.append("folder", "kingslay/products");
+    try {
+      const response = await fetch(endpoint, { method: "POST", body: payload });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result.secure_url || !result.public_id) {
+        const refusal = new Error(result.error?.message || `Cloudinary upload failed (${response.status}).`);
+        refusal.step = "upload";
+        throw refusal;
+      }
+      return result;
+    } catch (error) {
+      lastError = error;
+      if (error.step === "upload") break;
+      if (attempt === 0) await new Promise((resolve) => setTimeout(resolve, 1200));
+    }
   }
-  return result;
+
+  if (!lastError.step) lastError.step = "upload";
+  throw lastError;
 }
 
 function permissionMessage() {

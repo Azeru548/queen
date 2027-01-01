@@ -95,7 +95,7 @@ function makeHomeCard(product) {
   imageFrame.append(image);
 
   if (product.lotNumber) {
-    const lot = makeTag("span", "absolute top-4 left-4 bg-primary text-on-primary px-space-xs py-0.5 font-label-sm text-[9px] uppercase tracking-widest", `Lot ${product.lotNumber}`);
+    const lot = makeTag("span", "absolute top-4 left-4 bg-primary text-on-primary px-space-xs py-0.5 font-label-sm text-[9px] uppercase tracking-widest", `Ref ${product.lotNumber}`);
     imageFrame.append(lot);
   }
 
@@ -122,13 +122,13 @@ function makeHomeCard(product) {
   const details = document.createElement("a");
   details.className = "bg-surface-container text-on-surface hover:bg-surface-container-high font-label-md text-label-md uppercase tracking-wider py-2.5 transition-colors text-center";
   details.href = `description.html?id=${encodeURIComponent(product.id)}`;
-  details.textContent = "Inspect Spec";
+  details.textContent = "View details";
   const acquire = document.createElement("a");
   acquire.className = "bg-primary text-on-primary hover:bg-on-surface-variant font-label-md text-label-md uppercase tracking-wider py-2.5 transition-colors text-center flex items-center justify-center";
   acquire.href = whatsappUrl(product);
   acquire.target = "_blank";
   acquire.rel = "noopener noreferrer";
-  acquire.textContent = "Acquire via WhatsApp";
+  acquire.textContent = "Order on WhatsApp";
   actions.append(details, acquire);
   content.append(actions);
   article.append(imageFrame, content);
@@ -152,7 +152,7 @@ function makeCatalogCard(product) {
 
   if (product.lotNumber) {
     imageFrame.append(
-      makeTag("span", "absolute top-3 left-3 bg-primary text-on-primary px-2 py-1 font-label-sm text-[9px] uppercase tracking-widest", `Lot ${product.lotNumber}`)
+      makeTag("span", "absolute top-3 left-3 bg-primary text-on-primary px-2 py-1 font-label-sm text-[9px] uppercase tracking-widest", `Ref ${product.lotNumber}`)
     );
   }
   imageFrame.append(makeSaveButton(product));
@@ -162,7 +162,7 @@ function makeCatalogCard(product) {
 
   const metaRow = document.createElement("div");
   metaRow.className = "flex items-baseline justify-between gap-2 font-label-sm text-label-sm uppercase tracking-[0.14em] text-on-surface-variant";
-  metaRow.append(makeTag("span", "truncate", product.designer || "Kingslay Archive"));
+  metaRow.append(makeTag("span", "truncate", product.designer || "Kingslay"));
   const priceWrap = document.createElement("span");
   priceWrap.className = "flex shrink-0 items-baseline gap-1.5";
   priceWrap.append(makeTag("span", "font-body-sm text-body-sm font-semibold text-on-surface", formatPrice(product.price, product.currency)));
@@ -194,9 +194,9 @@ function makeCatalogCard(product) {
   acquire.href = whatsappUrl(product);
   acquire.target = "_blank";
   acquire.rel = "noopener noreferrer";
-  acquire.setAttribute("aria-label", "Acquire via WhatsApp");
+  acquire.setAttribute("aria-label", "Order on WhatsApp");
   acquire.append(makeTag("span", "material-symbols-outlined text-[16px]", "chat"));
-  acquire.append(makeTag("span", "hidden sm:inline", "Acquire"));
+  acquire.append(makeTag("span", "hidden sm:inline", "Buy"));
 
   actions.append(details, acquire);
   content.append(actions);
@@ -271,7 +271,7 @@ function updateCounters(products, visibleCount) {
   setText("ledger-piece-count", `${shown} PIECE${shown === 1 ? "" : "S"}`);
 
   const houses = new Set(products.map((product) => designerKey(product.designer))).size;
-  setText("salon-house-count", `${houses} Atelier${houses === 1 ? "" : "s"}`);
+  setText("salon-house-count", `${houses} Brand${houses === 1 ? "" : "s"}`);
 
   // the reduction figure is only claimed when a listing actually has one
   const bestReduction = products.reduce((best, product) => Math.max(best, discountOf(product)), -1);
@@ -311,9 +311,9 @@ export function renderProducts(products) {
     setEmptyState(
       catalogMount,
       products.length === 0
-        ? "No lots are published in the archive yet."
+        ? "No clothes listed yet. Check back soon."
         : visible.length === 0
-          ? "No pieces match your search or filter."
+          ? "No clothes match your search or filter."
           : null
     );
   }
@@ -321,7 +321,7 @@ export function renderProducts(products) {
   if (homeMount) {
     homeMount.querySelectorAll(".firestore-product-card").forEach((card) => card.remove());
     sorted.slice(0, 6).forEach((product) => homeMount.append(makeHomeCard(product)));
-    setEmptyState(homeMount, sorted.length === 0 ? "No lots are published in the archive yet." : null);
+    setEmptyState(homeMount, sorted.length === 0 ? "No clothes listed yet. Check back soon." : null);
   }
 
   syncDesignerFilters(products);
@@ -400,10 +400,10 @@ if (catalogMount || homeMount) {
     console.error("Could not load live catalog listings:", error);
     const notice = document.createElement("p");
     notice.className = "font-body-sm text-body-sm text-error";
-    notice.textContent = "Live catalog updates are temporarily unavailable. Showing the archive listings.";
+    notice.textContent = "Live updates are temporarily unavailable. Showing the saved clothes.";
     (catalogMount || homeMount)?.before(notice);
     document.querySelectorAll(".catalog-empty-state").forEach((element) => {
-      element.textContent = "The live archive could not be loaded right now.";
+      element.textContent = "The shop could not be loaded right now.";
     });
   });
 }

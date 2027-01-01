@@ -32,10 +32,10 @@ function clearNotice() {
 
 function showMissingListing() {
   setText("product-title", "Listing not found");
-  setText("product-designer", "Kingslay Archive");
+  setText("product-designer", "Kingslay");
   setText("product-subtitle", "");
   setText("product-status", "Unavailable");
-  setText("registry-status", "Not in the archive");
+  setText("registry-status", "Not available");
   setText("product-price", "");
   setText("product-currency", "");
   setText("breadcrumb-lot", "Not found");
@@ -49,7 +49,7 @@ function showMissingListing() {
   const actions = el("product-acquire");
   if (actions) actions.hidden = true;
 
-  showNotice("This listing is no longer available. Please return to the archive.");
+  showNotice("This product is no longer available. Please go back to the shop.");
 }
 
 if (productId) {
@@ -70,7 +70,7 @@ if (productId) {
 } else {
   showMissingListing();
   setText("product-title", "No listing selected");
-  showNotice("Open a piece from the archive to view its dossier.");
+  showNotice("Pick a product from the shop to see its details.");
 }
 
 function createRow(label, value) {
@@ -95,10 +95,10 @@ function createSpecs(product) {
   wrap.replaceChildren();
 
   const rows = [
-    ["Collection / era", product.era],
+    ["Season / era", product.era],
     ["Condition", product.condition],
     ["Category", product.category],
-    ["Lot reference", product.lotNumber]
+    ["Product code", product.lotNumber]
   ].filter(([, value]) => value);
 
   if (!rows.length) return;
@@ -115,17 +115,17 @@ function createDescription(product) {
 
 export function renderProduct(product) {
   const name = product.name || "Untitled listing";
-  const designer = product.designer || "Kingslay Archive";
+  const designer = product.designer || "Kingslay";
 
-  document.title = `${name} | Kingslay Archive`;
+  document.title = `${name} | Kingslay`;
 
   setText("product-title", name);
   setText("product-designer", designer);
   setText("product-subtitle", [product.era, product.condition].filter(Boolean).join(" · "));
-  setText("product-status", "Archive Listing");
-  setText("registry-status", "Archive Listing");
+  setText("product-status", "For sale");
+  setText("registry-status", "For sale");
   setText("breadcrumb-designer", designer);
-  setText("breadcrumb-lot", product.lotNumber ? `Lot ${product.lotNumber}` : "Listing");
+  setText("breadcrumb-lot", product.lotNumber ? `Ref ${product.lotNumber}` : "Product");
 
   const image = el("main-garment-image");
   if (image && product.imageUrl) {
@@ -133,7 +133,7 @@ export function renderProduct(product) {
     image.alt = `${designer}: ${name}`;
   }
   setHidden("archival-edition-tag", !product.lotNumber);
-  setText("archival-edition-tag", product.lotNumber ? `Lot ${product.lotNumber}` : "");
+  setText("archival-edition-tag", product.lotNumber ? `Ref ${product.lotNumber}` : "");
 
   setText("product-price", formatPrice(product.price, product.currency));
   setText("product-currency", product.currency || "USD");
@@ -144,7 +144,7 @@ export function renderProduct(product) {
 
   if (hasReduction) {
     setText("product-compare-price", formatPrice(product.compareAtPrice, product.currency));
-    setText("archive-discount-badge", `${Math.round((1 - product.price / product.compareAtPrice) * 100)}% Archive Reduction`);
+    setText("archive-discount-badge", `${Math.round((1 - product.price / product.compareAtPrice) * 100)}% OFF`);
   }
   setHidden("product-compare-price", !hasReduction);
   setHidden("archive-discount-badge", !hasReduction);

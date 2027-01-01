@@ -11,7 +11,7 @@ import {
   deleteDoc,
   deleteField,
   doc,
-  getFirestore,
+  initializeFirestore,
   onSnapshot,
   serverTimestamp,
   updateDoc
@@ -28,7 +28,9 @@ const firebaseConfig = {
 };
 
 export const app = initializeApp(firebaseConfig);
-export const db = getFirestore(app);
+// Long polling fallback keeps Firestore working on mobile networks and proxies
+// that drop the default streaming connection ("Failed to fetch").
+export const db = initializeFirestore(app, { experimentalAutoDetectLongPolling: true });
 export const auth = getAuth(app);
 export const productsCollection = collection(db, "products");
 export {
@@ -81,6 +83,6 @@ export function formatPrice(price, currency = "USD") {
 }
 
 export function whatsappUrl(product) {
-  const message = `Hello Kingslay, I am interested in acquiring ${product.name} by ${product.designer} (${formatPrice(product.price, product.currency)}).`;
+  const message = `Hello Kingslay, I want to buy ${product.name} by ${product.designer} (${formatPrice(product.price, product.currency)}).`;
   return `https://wa.me/2348160031775?text=${encodeURIComponent(message)}`;
 }
