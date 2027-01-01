@@ -157,7 +157,7 @@ form?.addEventListener("submit", async (event) => {
     setStatus("Uploading image to Cloudinary…");
     const uploadedImage = await uploadImage(image);
 
-    setStatus("Saving listing to the live archive…");
+    setStatus("Saving the product…");
     const listing = {
       name,
       designer,
@@ -180,7 +180,7 @@ form?.addEventListener("submit", async (event) => {
     previewUrl = undefined;
     imagePreview.hidden = true;
     imagePreview.removeAttribute("src");
-    setStatus(`Listing added. View it in the catalog or open description.html?id=${encodeURIComponent(saved.id)}.`);
+    setStatus(`Product added. View it in the shop or open description.html?id=${encodeURIComponent(saved.id)}.`);
   } catch (error) {
     console.error("Could not publish the product listing:", error);
     if (error?.code === "permission-denied") {
@@ -224,7 +224,7 @@ function setStatus(message, isError = false) {
 function setBusy(busy) {
   if (!submitButton) return;
   submitButton.disabled = busy;
-  submitButton.textContent = busy ? "Publishing…" : "Publish Listing";
+  submitButton.textContent = busy ? "Publishing…" : "Publish product";
   submitButton.classList.toggle("opacity-60", busy);
   submitButton.classList.toggle("cursor-not-allowed", busy);
 }

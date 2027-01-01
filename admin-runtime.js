@@ -38,14 +38,16 @@ const cancelEditButton = document.getElementById("cancel-edit");
 const imageInput = document.getElementById("product-image");
 const imageLabel = document.getElementById("product-image-label");
 const imageHint = document.getElementById("product-image-hint");
-const imagePreview = document.getElementById("image-preview");
-const currentImageWrap = document.getElementById("current-image-wrap");
-const currentImage = document.getElementById("current-image");
+const imagePreviews = document.getElementById("image-previews");
+const imagePreviewsTitle = document.getElementById("image-previews-title");
+const currentImagesWrap = document.getElementById("current-images-wrap");
+const currentImages = document.getElementById("current-images");
 
 const maximumImageSize = 10 * 1024 * 1024;
+const maximumImages = 3;
 const allowedImageTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/avif"]);
 const maximumImageSide = 1800;
-let previewUrl;
+let previewUrls = [];
 let listings = [];
 let editingId = null;
 
@@ -129,7 +131,7 @@ watchProducts(
     renderListings();
     if (editingId && !products.some((product) => product.id === editingId)) {
       resetForm();
-      setStatus("That listing no longer exists, so the editor was cleared.", true);
+      setStatus("That product no longer exists, so the editor was cleared.", true);
     }
   },
   (error) => {
@@ -147,7 +149,7 @@ function renderListings() {
   listingsList.querySelectorAll(".listing-row").forEach((row) => row.remove());
 
   if (listingsCount) {
-    listingsCount.textContent = `${listings.length} listing${listings.length === 1 ? "" : "s"}`;
+    listingsCount.textContent = `${listings.length} product${listings.length === 1 ? "" : "s"}`;
   }
   if (listingsEmpty) {
     listingsEmpty.hidden = listings.length > 0;
@@ -163,7 +165,7 @@ function makeListingRow(product) {
   if (product.id === editingId) row.classList.add("bg-[#fff8f4]");
 
   const image = document.createElement("img");
-  image.className = "listing-media h-20 w-16 shrink-0 border border-[#cdc5bc]";
+  image.className = "listing-media h-20 w-16 shrink-0 rounded-xl border border-[#cdc5bc]";
   image.src = product.imageUrl;
   image.alt = `${product.designer}: ${product.name}`;
   image.loading = "lazy";
@@ -171,7 +173,7 @@ function makeListingRow(product) {
   const details = document.createElement("div");
   details.className = "min-w-0 flex-1";
   details.append(makeText("p", "truncate font-medium", product.name));
-  details.append(makeText("p", "text-xs uppercase tracking-[.14em] text-[#755a1f]", product.designer));
+  details.append(makeText("p", "text-sm text-[#755a1f]", product.designer));
   const meta = [product.category, product.era, product.lotNumber ? `Ref ${product.lotNumber}` : ""]
     .filter(Boolean)
     .join(" · ");
@@ -184,13 +186,13 @@ function makeListingRow(product) {
 
   const editButton = document.createElement("button");
   editButton.type = "button";
-  editButton.className = "border border-[#cdc5bc] px-4 py-2 text-xs uppercase tracking-widest hover:border-[#755a1f] hover:text-[#755a1f]";
+  editButton.className = "rounded-full border border-[#cdc5bc] px-4 py-2 text-sm hover:border-[#755a1f] hover:text-[#755a1f]";
   editButton.textContent = "Edit";
   editButton.addEventListener("click", () => startEditing(product));
 
   const deleteButton = document.createElement("button");
   deleteButton.type = "button";
-  deleteButton.className = "border border-[#ba1a1a] px-4 py-2 text-xs uppercase tracking-widest text-[#ba1a1a] hover:bg-[#ba1a1a] hover:text-white disabled:opacity-60";
+  deleteButton.className = "rounded-full border border-[#ba1a1a] px-4 py-2 text-sm text-[#ba1a1a] hover:bg-[#ba1a1a] hover:text-white disabled:opacity-60";
   deleteButton.textContent = "Delete";
   deleteButton.addEventListener("click", () => deleteListing(product, deleteButton));
 
@@ -220,14 +222,14 @@ async function deleteListing(product, button) {
     setListingsStatus(`Deleted “${product.name}”.`);
     if (editingId === product.id) resetForm();
   } catch (error) {
-    console.error("Could not delete the listing:", error);
+    console.error("Could not delete the product:", error);
     button.disabled = false;
     button.textContent = "Delete";
     if (error?.code === "permission-denied") {
       setListingsStatus(permissionMessage(), true);
       return;
     }
-    setListingsStatus(error.message || "The listing could not be deleted.", true);
+    setListingsStatus(error.message || "The product could not be deleted.", true);
   }
 }
 
@@ -250,13 +252,19 @@ function startEditing(product) {
   clearImagePreview();
   imageInput.value = "";
   imageInput.required = false;
-  if (imageLabel) imageLabel.textContent = "Replace image (optional)";
-  if (imageHint) imageHint.textContent = "Leave empty to keep the current image. JPG, PNG, WebP, or AVIF; maximum 10 MB.";
+  if (imageLabel) imageLabel.textContent = "Replace images (optional)";
+  if (imageHint) imageHint.textContent = "Leave empty to keep the current photos. Pick up to 3 photos; JPG, PNG, WebP, or AVIF, maximum 10 MB each.";
 
-  if (currentImage && currentImageWrap) {
-    currentImage.src = product.imageUrl;
-    currentImage.alt = `Current image for ${product.name}`;
-    currentImageWrap.hidden = false;
+  if (currentImages && currentImagesWrap) {
+    currentImages.replaceChildren();
+    existingImagesOf(product).forEach((url, index) => {
+      const thumb = document.createElement("img");
+      thumb.className = "listing-media h-20 w-16 rounded-xl border border-[#cdc5bc]";
+      thumb.src = url;
+      thumb.alt = `Current image ${index + 1} for ${product.name}`;
+      currentImages.append(thumb);
+    });
+    currentImagesWrap.hidden = false;
   }
 
   if (formTitle) formTitle.textContent = `Edit “${product.name}”`;
@@ -279,35 +287,66 @@ function resetForm() {
     imageInput.required = true;
     imageInput.value = "";
   }
-  if (imageLabel) imageLabel.textContent = "Product image *";
-  if (imageHint) imageHint.textContent = "JPG, PNG, WebP, or AVIF; maximum 10 MB.";
-  if (currentImageWrap) currentImageWrap.hidden = true;
-  if (currentImage) currentImage.removeAttribute("src");
-  if (formTitle) formTitle.textContent = "Add a new listing";
+  if (imageLabel) imageLabel.textContent = "Product images *";
+  if (imageHint) imageHint.textContent = "Pick up to 3 photos. JPG, PNG, WebP, or AVIF; maximum 10 MB each.";
+  if (currentImagesWrap) currentImagesWrap.hidden = true;
+  currentImages?.replaceChildren();
+  if (formTitle) formTitle.textContent = "Add a new product";
   if (formModeNote) formModeNote.hidden = true;
   if (cancelEditButton) cancelEditButton.hidden = true;
-  if (submitButton) submitButton.textContent = "Publish listing";
+  if (submitButton) submitButton.textContent = "Publish product";
   setStatus("");
   renderListings();
 }
 
 function clearImagePreview() {
-  if (previewUrl) URL.revokeObjectURL(previewUrl);
-  previewUrl = undefined;
-  if (!imagePreview) return;
-  imagePreview.hidden = true;
-  imagePreview.removeAttribute("src");
+  previewUrls.forEach((url) => URL.revokeObjectURL(url));
+  previewUrls = [];
+  if (imagePreviews) imagePreviews.replaceChildren();
+  if (imagePreviewsTitle) imagePreviewsTitle.hidden = true;
+}
+
+function renderImagePreviews(files) {
+  clearImagePreview();
+  if (!imagePreviews || !files.length) return;
+  files.forEach((file, index) => {
+    const url = URL.createObjectURL(file);
+    previewUrls.push(url);
+    const preview = document.createElement("img");
+    preview.className = "max-h-40 w-28 rounded-xl object-cover border border-[#cdc5bc]";
+    preview.src = url;
+    preview.alt = `Selected photo ${index + 1}`;
+    imagePreviews.append(preview);
+  });
+  if (imagePreviewsTitle) imagePreviewsTitle.hidden = false;
+}
+
+/* Older products have one imageUrl. Newer ones also have imageUrls (1 to 3). */
+function existingImagesOf(product) {
+  if (Array.isArray(product?.imageUrls) && product.imageUrls.length) {
+    return product.imageUrls.filter(Boolean).slice(0, maximumImages);
+  }
+  return product?.imageUrl ? [product.imageUrl] : [];
+}
+
+function existingPublicIdsOf(product) {
+  if (Array.isArray(product?.imagePublicIds) && product.imagePublicIds.length) {
+    return product.imagePublicIds.filter(Boolean).slice(0, maximumImages);
+  }
+  return product?.imagePublicId ? [product.imagePublicId] : [];
 }
 
 cancelEditButton?.addEventListener("click", () => resetForm());
 
 imageInput?.addEventListener("change", () => {
-  const file = imageInput.files?.[0];
-  clearImagePreview();
-  if (!file || !imagePreview) return;
-  previewUrl = URL.createObjectURL(file);
-  imagePreview.src = previewUrl;
-  imagePreview.hidden = false;
+  let files = [...(imageInput.files || [])];
+  if (files.length > maximumImages) {
+    files = files.slice(0, maximumImages);
+    const trimmed = new DataTransfer();
+    files.forEach((file) => trimmed.items.add(file));
+    imageInput.files = trimmed.files;
+  }
+  renderImagePreviews(files);
 });
 
 form?.addEventListener("submit", async (event) => {
@@ -315,7 +354,7 @@ form?.addEventListener("submit", async (event) => {
   setStatus("");
 
   if (!auth.currentUser) {
-    setStatus("Sign in before managing listings.", true);
+    setStatus("Sign in before managing products.", true);
     return;
   }
 
@@ -325,13 +364,19 @@ form?.addEventListener("submit", async (event) => {
   }
 
   const fields = new FormData(form);
-  const image = imageInput?.files?.[0];
-  if (image && (!allowedImageTypes.has(image.type) || image.size > maximumImageSize)) {
-    setStatus("Choose a JPG, PNG, WebP, or AVIF image smaller than 10 MB.", true);
+  const images = [...(imageInput?.files || [])];
+  if (images.length > maximumImages) {
+    setStatus(`Choose up to ${maximumImages} photos.`, true);
     return;
   }
-  if (!image && !editingId) {
-    setStatus("Choose a product image to continue.", true);
+  for (const image of images) {
+    if (!allowedImageTypes.has(image.type) || image.size > maximumImageSize) {
+      setStatus(`Choose JPG, PNG, WebP, or AVIF images smaller than 10 MB. Check “${image.name}”.`, true);
+      return;
+    }
+  }
+  if (!images.length && !editingId) {
+    setStatus("Choose at least one product image to continue.", true);
     return;
   }
 
@@ -355,18 +400,22 @@ form?.addEventListener("submit", async (event) => {
   const existing = listings.find((product) => product.id === target);
   setBusy(true);
   try {
-    let imageUrl = existing?.imageUrl;
-    let imagePublicId = existing?.imagePublicId;
+    let imageUrls = existingImagesOf(existing);
+    let imagePublicIds = existingPublicIdsOf(existing);
 
-    if (image) {
-      setStatus("Uploading image…");
-      const uploadedImage = await uploadImage(image);
-      imageUrl = uploadedImage.secure_url;
-      imagePublicId = uploadedImage.public_id;
+    if (images.length) {
+      imageUrls = [];
+      imagePublicIds = [];
+      for (let index = 0; index < images.length; index += 1) {
+        setStatus(images.length > 1 ? `Uploading image ${index + 1} of ${images.length}…` : "Uploading image…");
+        const uploadedImage = await uploadImage(images[index]);
+        imageUrls.push(uploadedImage.secure_url);
+        imagePublicIds.push(uploadedImage.public_id);
+      }
     }
 
-    if (!imageUrl || !imagePublicId) {
-      throw new Error("This listing has no image on record. Choose a product image to continue.");
+    if (!imageUrls.length || imageUrls.length !== imagePublicIds.length) {
+      throw new Error("This product has no image on record. Choose a product image to continue.");
     }
 
     setStatus(target ? "Saving changes…" : "Saving the product…");
@@ -376,8 +425,10 @@ form?.addEventListener("submit", async (event) => {
       price,
       currency: String(fields.get("currency")),
       description,
-      imageUrl,
-      imagePublicId,
+      imageUrl: imageUrls[0],
+      imagePublicId: imagePublicIds[0],
+      imageUrls: imageUrls.slice(0, maximumImages),
+      imagePublicIds: imagePublicIds.slice(0, maximumImages),
       category: String(fields.get("category") || "").trim(),
       era: String(fields.get("era") || "").trim(),
       condition: String(fields.get("condition") || "").trim(),
@@ -512,7 +563,7 @@ function setBusy(busy) {
   if (!submitButton) return;
   submitButton.disabled = busy;
   if (busy) submitButton.textContent = editingId ? "Saving…" : "Publishing…";
-  else submitButton.textContent = editingId ? "Save changes" : "Publish listing";
+  else submitButton.textContent = editingId ? "Save changes" : "Publish product";
   submitButton.classList.toggle("opacity-60", busy);
   submitButton.classList.toggle("cursor-not-allowed", busy);
 }

@@ -44,6 +44,11 @@ function showMissingListing() {
 
   const image = el("main-garment-image");
   if (image) image.hidden = true;
+  const thumbnails = el("product-thumbnails");
+  if (thumbnails) {
+    thumbnails.replaceChildren();
+    thumbnails.hidden = true;
+  }
 
   el("product-specs")?.replaceChildren();
   const actions = el("product-acquire");
@@ -113,6 +118,50 @@ function createDescription(product) {
   }
 }
 
+/* Older products have one imageUrl. Newer ones also have imageUrls (1 to 3). */
+function getProductImages(product) {
+  const list = Array.isArray(product.imageUrls)
+    ? product.imageUrls.filter((url) => typeof url === "string" && url)
+    : [];
+  if (list.length) return list.slice(0, 3);
+  return product.imageUrl ? [product.imageUrl] : [];
+}
+
+function showThumbnails(images, alt) {
+  const strip = el("product-thumbnails");
+  if (!strip) return;
+  strip.replaceChildren();
+  if (images.length < 2) {
+    strip.hidden = true;
+    return;
+  }
+
+  const main = el("main-garment-image");
+  images.forEach((url, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "w-16 h-16 rounded-xl overflow-hidden border-2 border-transparent bg-surface-container shrink-0";
+    button.setAttribute("aria-label", `Show photo ${index + 1}`);
+    const thumb = document.createElement("img");
+    thumb.className = "w-full h-full object-cover";
+    thumb.src = url;
+    thumb.alt = `${alt}, photo ${index + 1}`;
+    button.append(thumb);
+    const setActive = (active) => button.classList.toggle("border-primary", active);
+    setActive(index === 0);
+    button.addEventListener("click", () => {
+      if (main) {
+        main.src = url;
+        main.alt = alt;
+      }
+      strip.querySelectorAll("button").forEach((other) => other.classList.remove("border-primary"));
+      setActive(true);
+    });
+    strip.append(button);
+  });
+  strip.hidden = false;
+}
+
 export function renderProduct(product) {
   const name = product.name || "Untitled listing";
   const designer = product.designer || "Kingslay";
@@ -127,11 +176,13 @@ export function renderProduct(product) {
   setText("breadcrumb-designer", designer);
   setText("breadcrumb-lot", product.lotNumber ? `Ref ${product.lotNumber}` : "Product");
 
+  const productImages = getProductImages(product);
   const image = el("main-garment-image");
-  if (image && product.imageUrl) {
-    image.src = product.imageUrl;
+  if (image && productImages[0]) {
+    image.src = productImages[0];
     image.alt = `${designer}: ${name}`;
   }
+  showThumbnails(productImages, `${designer}: ${name}`);
   setHidden("archival-edition-tag", !product.lotNumber);
   setText("archival-edition-tag", product.lotNumber ? `Ref ${product.lotNumber}` : "");
 
