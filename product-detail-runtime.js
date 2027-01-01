@@ -2,6 +2,9 @@ import { doc, formatPrice, onSnapshot, db, whatsappUrl } from "./firebase.js";
 
 const productId = new URLSearchParams(window.location.search).get("id");
 
+const copyrightYear = document.getElementById("copyright-year");
+if (copyrightYear) copyrightYear.textContent = new Date().getFullYear();
+
 const el = (id) => document.getElementById(id);
 const setText = (id, value) => {
   const node = el(id);
