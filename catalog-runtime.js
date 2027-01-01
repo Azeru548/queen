@@ -3,6 +3,8 @@ import { formatPrice, watchProducts, whatsappUrl } from "./firebase.js";
 const catalogMount = document.getElementById("archive-cards-container");
 const homeMount = document.querySelector("#curated-chapters .grid");
 const sortSelect = document.getElementById("catalog-sort");
+const copyrightYear = document.getElementById("copyright-year");
+if (copyrightYear) copyrightYear.textContent = new Date().getFullYear();
 let activeDesigner = "all";
 let latestProducts = [];
 
@@ -155,10 +157,22 @@ function updateEmptyStates(hasProducts) {
     if (hasProducts) element.remove();
     else element.textContent = "No lots are published in the archive yet.";
   });
+  if (hasProducts) return;
+  // The placeholder is removed once listings exist, so recreate it if the archive empties again.
+  [catalogMount, homeMount].forEach((mount) => {
+    if (!mount || mount.querySelector(".catalog-empty-state")) return;
+    const notice = document.createElement("p");
+    notice.className = "catalog-empty-state col-span-full py-space-lg text-center font-body-md text-body-md text-on-surface-variant";
+    notice.textContent = "No lots are published in the archive yet.";
+    mount.append(notice);
+  });
 }
 
 export function renderProducts(products) {
   latestProducts = products;
+  if (activeDesigner !== "all" && !products.some((product) => designerKey(product.designer) === activeDesigner)) {
+    activeDesigner = "all";
+  }
   const sorted = sortProducts(products);
 
   if (catalogMount) {
