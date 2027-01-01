@@ -81,6 +81,6 @@ export function formatPrice(price, currency = "USD") {
 }
 
 export function whatsappUrl(product) {
-  const message = `Hello The Queens, I am interested in acquiring ${product.name} by ${product.designer} (${formatPrice(product.price, product.currency)}).`;
+  const message = `Hello Kingslay, I am interested in acquiring ${product.name} by ${product.designer} (${formatPrice(product.price, product.currency)}).`;
   return `https://wa.me/2348160031775?text=${encodeURIComponent(message)}`;
 }

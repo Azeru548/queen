@@ -29,7 +29,7 @@ function clearNotice() {
 
 function showMissingListing() {
   setText("product-title", "Listing not found");
-  setText("product-designer", "The Queens Archive");
+  setText("product-designer", "Kingslay Archive");
   setText("product-subtitle", "");
   setText("product-status", "Unavailable");
   setText("registry-status", "Not in the archive");
@@ -112,9 +112,9 @@ function createDescription(product) {
 
 export function renderProduct(product) {
   const name = product.name || "Untitled listing";
-  const designer = product.designer || "The Queens Archive";
+  const designer = product.designer || "Kingslay Archive";
 
-  document.title = `${name} | The Queens Archive`;
+  document.title = `${name} | Kingslay Archive`;
 
   setText("product-title", name);
   setText("product-designer", designer);
