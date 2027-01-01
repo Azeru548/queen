@@ -1,12 +1,17 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Publishing rights are limited to named accounts. Reads stay public so the
-    // storefront can render without a session.
+    // Anyone can read the products, so the shop works without sign-in.
+    // Only the admin accounts listed below can add, edit or delete.
     //
-    // Replace the placeholder below with the UID from
-    // Firebase Console -> Authentication -> Users. Until you do, every write is
-    // refused, including the add, edit, and delete actions on admin.html.
+    // NOTE: before you publish these rules in Firebase Console -> Firestore
+    // Database -> Rules, paste your admin UID in place of
+    // PASTE_YOUR_ADMIN_UID_HERE. To find the UID, sign in on admin.html and
+    // copy the UID shown under your email, or open Firebase Console ->
+    // Authentication -> Users and copy the User UID.
+    //
+    // Until you do, every write is refused, including the add, edit and
+    // delete actions on admin.html.
     //
     // Updates are validated so an edit cannot strip or corrupt a listing, and
     // deletions are limited to signed-in admins.
