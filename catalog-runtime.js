@@ -4,8 +4,9 @@ const catalogMount = document.getElementById("archive-cards-container");
 const homeMount = document.querySelector("#curated-chapters .grid");
 const sortSelect = document.getElementById("catalog-sort");
 const searchInput = document.getElementById("catalog-search");
+const copyrightYear = document.getElementById("copyright-year");
+if (copyrightYear) copyrightYear.textContent = new Date().getFullYear();
 const SAVED_KEY = "kingslay-saved-pieces";
-
 let activeDesigner = "all";
 let searchQuery = "";
 let latestProducts = [];
@@ -294,6 +295,9 @@ function setEmptyState(mount, message) {
 
 export function renderProducts(products) {
   latestProducts = products;
+  if (activeDesigner !== "all" && !products.some((product) => designerKey(product.designer) === activeDesigner)) {
+    activeDesigner = "all";
+  }
   const sorted = sortProducts(products);
   const visible = sorted.filter(isVisible);
 
