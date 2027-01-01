@@ -24,6 +24,21 @@ service cloud.firestore {
       );
     }
 
+    // Extra photos (1 to 3). Older products have only imageUrl/imagePublicId.
+    function validImageUrls(list) {
+      return list is list && list.size() >= 1 && list.size() <= 3
+        && list[0] is string && list[0].matches('https://res.cloudinary.com/.+/image/upload/.+')
+        && (list.size() < 2 || (list[1] is string && list[1].matches('https://res.cloudinary.com/.+/image/upload/.+')))
+        && (list.size() < 3 || (list[2] is string && list[2].matches('https://res.cloudinary.com/.+/image/upload/.+')));
+    }
+
+    function validImagePublicIds(list) {
+      return list is list && list.size() >= 1 && list.size() <= 3
+        && list[0] is string && list[0].size() > 0 && list[0].size() <= 200
+        && (list.size() < 2 || (list[1] is string && list[1].size() > 0 && list[1].size() <= 200))
+        && (list.size() < 3 || (list[2] is string && list[2].size() > 0 && list[2].size() <= 200));
+    }
+
     match /products/{productId} {
       allow read: if true;
       allow create, update: if isAdmin() && validProduct();
@@ -39,8 +54,9 @@ service cloud.firestore {
         ])
         && data.keys().hasOnly([
           'name', 'designer', 'price', 'compareAtPrice', 'currency',
-          'description', 'imageUrl', 'imagePublicId', 'category', 'era',
-          'condition', 'lotNumber', 'createdAt'
+          'description', 'imageUrl', 'imagePublicId', 'imageUrls',
+          'imagePublicIds', 'category', 'era', 'condition', 'lotNumber',
+          'createdAt'
         ])
         && data.name is string && data.name.size() > 0 && data.name.size() <= 120
         && data.designer is string && data.designer.size() > 0 && data.designer.size() <= 100
@@ -50,6 +66,8 @@ service cloud.firestore {
         && data.description is string && data.description.size() > 0 && data.description.size() <= 2000
         && data.imageUrl is string && data.imageUrl.matches('https://res.cloudinary.com/.+/image/upload/.+')
         && data.imagePublicId is string && data.imagePublicId.size() > 0 && data.imagePublicId.size() <= 200
+        && (!('imageUrls' in data) || validImageUrls(data.imageUrls))
+        && (!('imagePublicIds' in data) || validImagePublicIds(data.imagePublicIds))
         && data.category is string && data.category.size() <= 80
         && data.era is string && data.era.size() <= 100
         && data.condition is string && data.condition.size() <= 100
