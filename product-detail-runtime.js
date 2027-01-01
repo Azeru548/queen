@@ -78,11 +78,11 @@ function createRow(label, value) {
   row.className = "flex items-baseline justify-between gap-space-md py-1.5 border-b border-outline-variant/30 last:border-b-0";
 
   const heading = document.createElement("span");
-  heading.className = "font-label-sm text-label-sm uppercase tracking-wider text-on-surface-variant";
+  heading.className = "text-body-sm text-on-surface-variant";
   heading.textContent = label;
 
   const content = document.createElement("span");
-  content.className = "font-body-sm text-body-sm text-on-surface text-right";
+  content.className = "text-body-sm text-on-surface text-right";
   content.textContent = value || "Not specified";
 
   row.append(heading, content);
