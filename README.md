@@ -1,13 +1,13 @@
-# The Queens — Archive & Atelier
+# Kingslay — Archive & Atelier
 
-Static storefront for The Queens, an archival designer-fashion archive. Listings live in Firebase Firestore, product images in Cloudinary, and buyer inquiries go to the WhatsApp concierge. There is no build step: pages load the Firebase SDK from the CDN and Tailwind from the Play CDN.
+Static storefront for Kingslay, an archival designer-fashion archive. Listings live in Firebase Firestore, product images in Cloudinary, and buyer inquiries go to the WhatsApp concierge. There is no build step: pages load the Firebase SDK from the CDN and Tailwind from the Play CDN.
 
 ## Pages
 
 | File | Purpose |
 | --- | --- |
 | `index.html` | Landing page; shows the six most recent listings |
-| `listing.html` | Live catalog with designer filters and sorting |
+| `listing.html` | Live catalog with a black hero, designer filters, search, and sorting |
 | `description.html?id=<listingId>` | Listing dossier (specs, condition, price, acquire link) |
 | `admin.html` | Sign-in-gated dashboard to add, edit, and delete listings |
 | `upload.html` | Redirect to `admin.html`, kept for old links |
@@ -15,7 +15,7 @@ Static storefront for The Queens, an archival designer-fashion archive. Listings
 ## Runtime modules
 
 - `firebase.js` — shared Firebase app/auth/Firestore setup, the live `watchProducts` listener, price formatting, and the WhatsApp link builder.
-- `catalog-runtime.js` — renders the home grid and catalog, designer filters, sorting, and counters.
+- `catalog-runtime.js` — renders the home grid and catalog, designer filters, search, sorting, counters, the footer year, and saved pieces.
 - `product-detail-runtime.js` — renders a single listing from the `?id=` query parameter.
 - `admin-runtime.js` — archivist sign-in, live listing manager, add/edit form, and Cloudinary upload.
 - `cloudinary-config.js` — Cloudinary cloud name and unsigned upload preset.
@@ -43,7 +43,7 @@ Alternatively, grant the account an `admin: true` custom claim; the rules accept
 
 ## Images
 
-Uploads go to Cloudinary through the unsigned preset in `cloudinary-config.js`, into the `the-queens/products` folder. Two consequences:
+Uploads go to Cloudinary through the unsigned preset in `cloudinary-config.js`, into the `kingslay/products` folder. Two consequences:
 
 - Anyone who knows the cloud name and preset can upload. Rotate the preset if it is abused.
 - Deleting a listing does not delete its Cloudinary asset (unsigned presets cannot remove files). Clean up orphaned images in the Cloudinary media library periodically.

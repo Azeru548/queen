@@ -418,7 +418,7 @@ async function uploadImage(file) {
   const payload = new FormData();
   payload.append("file", file);
   payload.append("upload_preset", cloudinaryUploadPreset);
-  payload.append("folder", "the-queens/products");
+  payload.append("folder", "kingslay/products");
 
   const response = await fetch(endpoint, { method: "POST", body: payload });
   const result = await response.json();
